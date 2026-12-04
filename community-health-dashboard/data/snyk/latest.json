@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-12-03T02:22:27Z",
+  "timestamp": "2026-12-04T02:18:07Z",
   "repositories": [
     {
       "org": "konveyor",
@@ -7,9 +7,9 @@
       "vulnerabilities": {
         "critical": 75,
         "high": 356,
-        "medium": 785,
+        "medium": 787,
         "low": 78,
-        "total": 1294
+        "total": 1296
       }
     },
     {
@@ -39,10 +39,10 @@
       "repo": "kai",
       "vulnerabilities": {
         "critical": 5,
-        "high": 431,
-        "medium": 1276,
+        "high": 491,
+        "medium": 1385,
         "low": 6,
-        "total": 1718
+        "total": 1887
       }
     },
     {
@@ -94,10 +94,10 @@
       "repo": "tackle2-ui",
       "vulnerabilities": {
         "critical": 10,
-        "high": 12,
-        "medium": 26,
+        "high": 13,
+        "medium": 32,
         "low": 15,
-        "total": 63
+        "total": 70
       }
     }
   ]

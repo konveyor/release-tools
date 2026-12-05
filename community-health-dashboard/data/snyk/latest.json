@@ -1,15 +1,15 @@
 {
-  "timestamp": "2026-12-04T02:18:07Z",
+  "timestamp": "2026-12-05T02:15:27Z",
   "repositories": [
     {
       "org": "konveyor",
       "repo": "analyzer-lsp",
       "vulnerabilities": {
-        "critical": 75,
+        "critical": 81,
         "high": 356,
         "medium": 787,
         "low": 78,
-        "total": 1296
+        "total": 1302
       }
     },
     {
@@ -39,10 +39,10 @@
       "repo": "kai",
       "vulnerabilities": {
         "critical": 5,
-        "high": 491,
-        "medium": 1385,
+        "high": 595,
+        "medium": 1485,
         "low": 6,
-        "total": 1887
+        "total": 2091
       }
     },
     {
@@ -94,10 +94,10 @@
       "repo": "tackle2-ui",
       "vulnerabilities": {
         "critical": 10,
-        "high": 13,
+        "high": 19,
         "medium": 32,
         "low": 15,
-        "total": 70
+        "total": 76
       }
     }
   ]

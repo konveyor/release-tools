@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-12-05T02:15:27Z",
+  "timestamp": "2026-12-06T02:16:18Z",
   "repositories": [
     {
       "org": "konveyor",
@@ -7,9 +7,9 @@
       "vulnerabilities": {
         "critical": 81,
         "high": 356,
-        "medium": 787,
+        "medium": 789,
         "low": 78,
-        "total": 1302
+        "total": 1304
       }
     },
     {
@@ -95,9 +95,9 @@
       "vulnerabilities": {
         "critical": 10,
         "high": 19,
-        "medium": 32,
+        "medium": 33,
         "low": 15,
-        "total": 76
+        "total": 77
       }
     }
   ]

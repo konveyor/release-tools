@@ -1,0 +1,35 @@
+name: Find merged PRs
+description: Find PRs merged into the branch updated by a push. Requires contents and pull-requests read permissions.
+outputs:
+  prs:
+    description: JSON array of unique pull request numbers, or an empty array when none are found.
+    value: ${{ steps.find.outputs.prs || '[]' }}
+runs:
+  using: composite
+  steps:
+    - name: Check out pushed branch history
+      id: checkout
+      if: ${{ github.event_name == 'push' && github.ref_type == 'branch' && !github.event.created && !github.event.deleted }}
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      with:
+        fetch-depth: 0
+        persist-credentials: false
+
+    - name: Find PRs merged in this push
+      if: steps.checkout.outcome == 'success'
+      id: find
+      shell: bash
+      env:
+        BEFORE: ${{ github.event.before }}
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        commits=$(git rev-list --first-parent "$BEFORE..$GITHUB_SHA")
+        prs=$(
+          for commit in $commits; do
+            gh api --paginate "repos/$GITHUB_REPOSITORY/commits/$commit/pulls" |
+              jq -c --arg sha "$commit" --arg branch "$GITHUB_REF_NAME" '
+                .[] | select(.merged_at != null and .base.ref == $branch and .merge_commit_sha == $sha) | .number
+              ' || exit 1
+          done | jq -cs 'unique'
+        )
+        echo "prs=$prs" >> "$GITHUB_OUTPUT"

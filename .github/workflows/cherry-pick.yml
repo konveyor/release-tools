@@ -2,6 +2,7 @@ name: Cherry Pick
 
 on:
   workflow_call:
+    # Callers must grant contents: read and pull-requests: read to GITHUB_TOKEN.
     inputs:
       pr_number:
         description: "Merged PR number when the caller does not have a pull_request event"
@@ -15,7 +16,7 @@ on:
     secrets:
       KONVEYOR_BOT_KEY:
         description: "Konveyor bot GitHub App private key"
-        required: false
+        required: true
 
 jobs:
   branches:
@@ -70,6 +71,36 @@ jobs:
             core.setOutput('merge_commit', pr.merge_commit_sha);
             return [...targets];
 
+  report-validation-failure:
+    needs: branches
+    if: ${{ !cancelled() && inputs.post_result && needs.branches.result == 'failure' && (inputs.pr_number > 0 || github.event.pull_request.number > 0) }}
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Get notification token
+        id: token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3
+        with:
+          app-id: ${{ vars.KONVEYOR_BOT_ID }}
+          private-key: ${{ secrets.KONVEYOR_BOT_KEY }}
+          permission-pull-requests: write
+
+      - name: Report validation failure
+        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8
+        env:
+          PR_NUMBER: ${{ inputs.pr_number || github.event.pull_request.number }}
+        with:
+          github-token: ${{ steps.token.outputs.token }}
+          script: |
+            const number = Number(process.env.PR_NUMBER);
+            if (!Number.isSafeInteger(number) || number < 1) return;
+            const runUrl = `${process.env.GITHUB_SERVER_URL}/${process.env.GITHUB_REPOSITORY}/actions/runs/${process.env.GITHUB_RUN_ID}`;
+            await github.rest.issues.createComment({
+              ...context.repo,
+              issue_number: number,
+              body: `Backport validation failed. [View failed action](${runUrl})`
+            });
+
   cherry-pick:
     runs-on: ubuntu-latest
     permissions: {}
@@ -90,6 +121,7 @@ jobs:
           permission-pull-requests: write
 
       - name: Checkout target branch
+        id: checkout
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
           ref: refs/heads/${{ matrix.branch }}
@@ -128,7 +160,7 @@ jobs:
             });
 
       - name: Post failure comment
-        if: ${{ inputs.post_result && failure() && steps.get_workflow_token.outcome == 'success' }}
+        if: ${{ inputs.post_result && failure() && (steps.checkout.outcome == 'failure' || steps.cherry_pick.outcome == 'failure') }}
         uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8
         env:
           PR_NUMBER: ${{ needs.branches.outputs.pr_number }}

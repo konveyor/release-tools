@@ -1,5 +1,5 @@
 name: Find merged PRs
-description: Find PRs merged into the branch updated by a push. Requires contents and pull-requests read permissions.
+description: Find PRs merged into the branch updated by a non-force push. Requires contents and pull-requests read permissions.
 outputs:
   prs:
     description: JSON array of unique pull request numbers, or an empty array when none are found.
@@ -9,7 +9,7 @@ runs:
   steps:
     - name: Check out pushed branch history
       id: checkout
-      if: ${{ github.event_name == 'push' && github.ref_type == 'branch' && !github.event.created && !github.event.deleted }}
+      if: ${{ github.event_name == 'push' && github.ref_type == 'branch' && !github.event.created && !github.event.deleted && !github.event.forced }}
       uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       with:
         fetch-depth: 0

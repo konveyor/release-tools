@@ -1,15 +1,15 @@
 {
-  "timestamp": "2026-12-08T02:15:48Z",
+  "timestamp": "2026-12-09T02:15:45Z",
   "repositories": [
     {
       "org": "konveyor",
       "repo": "analyzer-lsp",
       "vulnerabilities": {
-        "critical": 81,
-        "high": 356,
-        "medium": 770,
-        "low": 78,
-        "total": 1285
+        "critical": 0,
+        "high": 0,
+        "medium": 0,
+        "low": 0,
+        "total": 0
       }
     },
     {
@@ -27,22 +27,22 @@
       "org": "konveyor",
       "repo": "java-analyzer-bundle",
       "vulnerabilities": {
-        "critical": 18,
-        "high": 52,
-        "medium": 60,
-        "low": 16,
-        "total": 146
+        "critical": 0,
+        "high": 0,
+        "medium": 0,
+        "low": 0,
+        "total": 0
       }
     },
     {
       "org": "konveyor",
       "repo": "kai",
       "vulnerabilities": {
-        "critical": 5,
+        "critical": 57,
         "high": 547,
         "medium": 1485,
         "low": 6,
-        "total": 2043
+        "total": 2095
       }
     },
     {
@@ -50,10 +50,10 @@
       "repo": "kantra",
       "vulnerabilities": {
         "critical": 18,
-        "high": 53,
+        "high": 55,
         "medium": 133,
         "low": 16,
-        "total": 220
+        "total": 222
       }
     },
     {
@@ -96,8 +96,8 @@
         "critical": 10,
         "high": 19,
         "medium": 33,
-        "low": 15,
-        "total": 77
+        "low": 16,
+        "total": 78
       }
     }
   ]

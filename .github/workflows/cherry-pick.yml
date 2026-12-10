@@ -1,3 +1,5 @@
+# Cherry-pick a PR merged to a repository's default branch to one or more target branches based
+# on the PR's labels. Requires contents and pull-requests write permissions.
 name: Cherry Pick
 
 on:
@@ -16,77 +18,229 @@ on:
     secrets:
       KONVEYOR_BOT_KEY:
         description: "Konveyor bot GitHub App private key"
-        required: true
+        required: false
+env:
+  CHERRY_PICK_NAME: "Cherry Picker"
+  CHERRY_PICK_EMAIL: "noreply@github.com"
 
 jobs:
-  branches:
+  validate:
+    name: Verify the PR, PR commits, and the cherry-pick target branches
     runs-on: ubuntu-latest
     permissions:
       contents: read
       pull-requests: read
     outputs:
-      branches: ${{ steps.cherry_pick_branches.outputs.result }}
-      pr_number: ${{ steps.cherry_pick_branches.outputs.pr_number }}
-      merge_commit: ${{ steps.cherry_pick_branches.outputs.merge_commit }}
+      pr_number: ${{ steps.lookup_pr.outputs.pr_number }}
+      target_branches: ${{ steps.pr.outputs.eligible == 'true' && steps.labels_to_branches.outputs.target_branches || '[]' }}
+      merge_commits: ${{ steps.pr_commits.outputs.merge_commits }}
+      merge_strategy: ${{ steps.pr_commits.outputs.merge_strategy }}
     steps:
-      - name: Resolve merged PR and backport branches
-        id: cherry_pick_branches
-        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8
+      - name: Lookup the PR
+        id: lookup_pr
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
         env:
-          PR_NUMBER: ${{ inputs.pr_number }}
+          INPUT_PR_NUMBER: ${{ inputs.pr_number }}
         with:
           script: |
-            const explicitNumber = Number(process.env.PR_NUMBER);
-            const number = explicitNumber || context.payload.pull_request?.number;
-            if (!Number.isSafeInteger(number) || number < 1) {
+            const inputPrNumber = Number(process.env.INPUT_PR_NUMBER);
+            const prNumber = inputPrNumber || context.payload.pull_request?.number;
+            if (!Number.isSafeInteger(prNumber) || prNumber < 1) {
               throw new Error('A pull request number is required');
             }
-
-            const { data: pr } = await github.rest.pulls.get({ ...context.repo, pull_number: number });
-            if (!pr.merged || !pr.merge_commit_sha) {
-              throw new Error(`PR #${number} has not been merged`);
-            }
-            if (explicitNumber && pr.base.ref !== context.payload.repository.default_branch) {
-              throw new Error(`PR #${number} did not merge into the default branch`);
-            }
-
-            // Legacy labeled events request only the newly applied label.
-            const requested = !explicitNumber && context.payload.action === 'labeled'
-              ? [context.payload.label.name]
-              : pr.labels.map(label => label.name);
-            const targets = new Set();
-            for (const label of requested) {
-              if (!label.startsWith('cherry-pick/')) continue;
-              const branch = label.slice('cherry-pick/'.length);
-              if (!branch || (explicitNumber && !/^release-[0-9]+\.[0-9]+$/.test(branch))) {
-                throw new Error(`Invalid backport label: ${JSON.stringify(label)}`);
+            try {
+              await github.rest.pulls.get({ ...context.repo, pull_number: prNumber });
+            } catch (error) {
+              if (error.status === 404) {
+                throw new Error(`Pull request #${prNumber} does not exist`);
               }
-              const ref = `refs/heads/${branch}`;
-              const { data } = await github.rest.git.getRef({ ...context.repo, ref: `heads/${branch}` });
-              if (data.ref !== ref) throw new Error(`No exact branch match for ${JSON.stringify(label)}`);
-              targets.add(branch);
+              throw error;
             }
 
-            core.setOutput('pr_number', number);
-            core.setOutput('merge_commit', pr.merge_commit_sha);
-            return [...targets];
+            const isPrEvent =
+              (context.eventName === 'pull_request' || context.eventName === 'pull_request_target') &&
+              (!inputPrNumber || inputPrNumber === context.payload.pull_request?.number);
+
+            core.setOutput('pr_number', prNumber);
+            core.setOutput('is_pr_event', isPrEvent ? 'true' : 'false');
+
+      - name: Convert "cherry-pick/" labels to target branches
+        id: labels_to_branches
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
+        env:
+          PR_NUMBER: ${{ steps.lookup_pr.outputs.pr_number }}
+          IS_PR_EVENT: ${{ steps.lookup_pr.outputs.is_pr_event }}
+        with:
+          script: |
+            const prNumber = Number(process.env.PR_NUMBER);
+            const isPrEvent = process.env.IS_PR_EVENT === 'true';
+
+            let labels;
+            if (isPrEvent && context.payload.action === 'labeled') {
+              labels = context.payload.label ? [context.payload.label] : [];
+            } else {
+              const { data: pr } = await github.rest.pulls.get({ ...context.repo, pull_number: prNumber });
+              labels = pr.labels;
+            }
+
+            const targets = [...new Set(
+              labels
+                .map(label => label.name)
+                .filter(name => name.startsWith('cherry-pick/'))
+                .map(name => name.slice('cherry-pick/'.length))
+                .filter(Boolean)
+            )];
+            core.setOutput('target_branches', JSON.stringify(targets));
+
+            await core.summary
+              .addHeading('Requested backport targets', 2)
+              .addList(targets.length ? targets : ['None'])
+              .write();
+
+      - name: Validate the PR exists and is based to the repo default branch
+        id: pr
+        if: ${{ steps.labels_to_branches.outputs.target_branches != '[]' }}
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
+        env:
+          PR_NUMBER: ${{ steps.lookup_pr.outputs.pr_number }}
+          IS_PR_EVENT: ${{ steps.lookup_pr.outputs.is_pr_event }}
+        with:
+          script: |
+            const prNumber = Number(process.env.PR_NUMBER);
+            const isPrEvent = process.env.IS_PR_EVENT === 'true';
+
+            const { data: pr } = await github.rest.pulls.get({ ...context.repo, pull_number: prNumber });
+
+            const defaultBranch = pr.base.repo.default_branch || context.payload.repository?.default_branch;
+            if (pr.base.ref !== defaultBranch) {
+              throw new Error(`PR #${prNumber} will not merge into the repo's default branch`);
+            }
+
+            // On pull_request/pull_request_target events (e.g. pre-labeling an open PR or closing without merge),
+            // skip cleanly rather than failing validation.
+            if (!pr.merged) {
+              if (isPrEvent) {
+                core.setOutput('eligible', 'false');
+                await core.summary
+                  .addHeading('Source pull request', 2)
+                  .addRaw(`PR #${prNumber} is not merged; skipping backport.\n`)
+                  .write();
+                return;
+              }
+              throw new Error(`PR #${prNumber} has not been merged`);
+            }
+
+            core.setOutput('eligible', 'true');
+
+            const escape = text => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+            await core.summary
+              .addHeading('Source pull request', 2)
+              .addLink(`${context.repo.owner}/${context.repo.repo}#${prNumber}`, pr.html_url)
+              .addEOL()
+              .addCodeBlock(escape(`Base: ${pr.base.ref}`))
+              .write();
+
+      - name: Get the commits that will need to be cherry-picked for the PR
+        id: pr_commits
+        if: ${{ steps.pr.outputs.eligible == 'true' }}
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
+        env:
+          PR_NUMBER: ${{ steps.lookup_pr.outputs.pr_number }}
+        with:
+          script: |
+            const prNumber = Number(process.env.PR_NUMBER);
+            const { data: pr } = await github.rest.pulls.get({ ...context.repo, pull_number: prNumber });
+
+            if (!pr.merge_commit_sha) {
+              throw new Error(`PR #${prNumber} does not have a merge_commit_sha`);
+            }
+
+            const { data: mergeCommit } = await github.rest.repos.getCommit({
+              ...context.repo,
+              ref: pr.merge_commit_sha,
+            });
+
+            let mergeStrategy;
+            let mergeCommits;
+
+            if (mergeCommit.parents.length >= 2) {
+              mergeStrategy = 'merge';
+              mergeCommits = [pr.merge_commit_sha];
+            } else if (pr.commits <= 1) {
+              mergeStrategy = 'squash';
+              mergeCommits = [pr.merge_commit_sha];
+            } else {
+              const prCommits = await github.paginate(github.rest.pulls.listCommits, {
+                ...context.repo,
+                pull_number: prNumber,
+                per_page: 100,
+              });
+
+              if (pr.commits > prCommits.length) {
+                throw new Error(`PR #${prNumber} has ${pr.commits} commits, exceeding the GitHub API limit of ${prCommits.length} for rebase detection`);
+              }
+
+              const baseCommits = [];
+              let page = 1;
+              while (baseCommits.length < prCommits.length) {
+                const { data: batch } = await github.rest.repos.listCommits({
+                  ...context.repo,
+                  sha: pr.merge_commit_sha,
+                  per_page: 100,
+                  page,
+                });
+                if (batch.length === 0) break;
+                baseCommits.push(...batch);
+                page += 1;
+              }
+
+              const candidates = baseCommits.slice(0, prCommits.length).reverse();
+              const isRebase =
+                candidates.length === prCommits.length &&
+                candidates.every((candidate, idx) => {
+                  const prCommit = prCommits[idx];
+                  return (
+                    candidate.parents.length === 1 &&
+                    candidate.commit.message === prCommit.commit.message &&
+                    candidate.commit.author?.email === prCommit.commit.author?.email &&
+                    candidate.commit.author?.date === prCommit.commit.author?.date
+                  );
+                });
+
+              if (isRebase) {
+                mergeStrategy = 'rebase';
+                mergeCommits = candidates.map(commit => commit.sha);
+              } else {
+                mergeStrategy = 'squash';
+                mergeCommits = [pr.merge_commit_sha];
+              }
+            }
+
+            core.setOutput('merge_strategy', mergeStrategy);
+            core.setOutput('merge_commits', JSON.stringify(mergeCommits));
+
+            await core.summary
+              .addHeading('Cherry-pick commits', 2)
+              .addRaw(`Strategy: \`${mergeStrategy}\`\n\n`)
+              .addList(mergeCommits)
+              .write();
 
   report-validation-failure:
-    needs: branches
-    if: ${{ !cancelled() && inputs.post_result && needs.branches.result == 'failure' && (inputs.pr_number > 0 || github.event.pull_request.number > 0) }}
+    needs: validate
+    if: ${{ !cancelled() && inputs.post_result && needs.validate.result == 'failure' && (inputs.pr_number > 0 || github.event.pull_request.number > 0) }}
     runs-on: ubuntu-latest
     permissions: {}
     steps:
       - name: Get notification token
         id: token
-        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
-          app-id: ${{ vars.KONVEYOR_BOT_ID }}
+          client-id: ${{ vars.KONVEYOR_BOT_ID }}
           private-key: ${{ secrets.KONVEYOR_BOT_KEY }}
           permission-pull-requests: write
 
       - name: Report validation failure
-        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
         env:
           PR_NUMBER: ${{ inputs.pr_number || github.event.pull_request.number }}
         with:
@@ -94,6 +248,7 @@ jobs:
           script: |
             const number = Number(process.env.PR_NUMBER);
             if (!Number.isSafeInteger(number) || number < 1) return;
+            await github.rest.pulls.get({ ...context.repo, pull_number: number }); // validate PR exists
             const runUrl = `${process.env.GITHUB_SERVER_URL}/${process.env.GITHUB_REPOSITORY}/actions/runs/${process.env.GITHUB_RUN_ID}`;
             await github.rest.issues.createComment({
               ...context.repo,
@@ -104,25 +259,63 @@ jobs:
   cherry-pick:
     runs-on: ubuntu-latest
     permissions: {}
-    needs: branches
-    if: ${{ needs.branches.outputs.branches != '[]' && needs.branches.outputs.branches != '' }}
+    needs: validate
+    if: ${{ needs.validate.outputs.target_branches != '[]' && needs.validate.outputs.target_branches != '' }}
     strategy:
       fail-fast: false
       matrix:
-        branch: ${{ fromJson(needs.branches.outputs.branches) }}
+        branch: ${{ fromJson(needs.validate.outputs.target_branches) }}
+    env:
+      BRANCH_NAME: cherry-pick-pr${{ needs.validate.outputs.pr_number }}-${{ matrix.branch }}
     steps:
       - name: Get Token
         id: get_workflow_token
-        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
-          app-id: ${{ vars.KONVEYOR_BOT_ID }}
+          client-id: ${{ vars.KONVEYOR_BOT_ID }}
           private-key: ${{ secrets.KONVEYOR_BOT_KEY }}
           permission-contents: write
           permission-pull-requests: write
 
+      - name: Configure Git
+        run: |
+          git config --global user.name "${CHERRY_PICK_NAME}"
+          git config --global user.email "${CHERRY_PICK_EMAIL}"
+
+      - name: Validate target branch and that a cherry-pick branch doesn't already exist
+        id: validate_target
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
+        env:
+          TARGET_BRANCH: ${{ matrix.branch }}
+        with:
+          github-token: ${{ steps.get_workflow_token.outputs.token }}
+          script: |
+            const { TARGET_BRANCH: target, BRANCH_NAME: branch } = process.env;
+
+            if (!target || !/^release-[0-9]+\.[0-9]+$/.test(target)) {
+              throw new Error('Invalid cherry-pick target branch name');
+            }
+
+            try {
+              await github.rest.git.getRef({ ...context.repo, ref: `heads/${target}` });
+            } catch (error) {
+              if (error.status === 404) {
+                throw new Error(`Cherry-pick target branch ${target} does not exist`);
+              }
+              throw error;
+            }
+
+            try {
+              await github.rest.git.getRef({ ...context.repo, ref: `heads/${branch}` });
+              throw new Error(`Cherry-pick branch ${branch} already exists`);
+            } catch (error) {
+              if (error.status === 404) return;
+              throw error;
+            }
+
       - name: Checkout target branch
         id: checkout
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: refs/heads/${{ matrix.branch }}
           fetch-depth: 0
@@ -132,21 +325,45 @@ jobs:
         id: cherry_pick
         env:
           GH_TOKEN: ${{ steps.get_workflow_token.outputs.token }}
-          MERGE_COMMIT: ${{ needs.branches.outputs.merge_commit }}
+          MERGE_COMMITS: ${{ needs.validate.outputs.merge_commits }}
+          MERGE_STRATEGY: ${{ needs.validate.outputs.merge_strategy }}
+          PR_NUMBER: ${{ needs.validate.outputs.pr_number }}
           TARGET_BRANCH: ${{ matrix.branch }}
-          BRANCH_NAME: cherry-pick-pr${{ needs.branches.outputs.pr_number }}-${{ matrix.branch }}
         run: |
+          set -euo pipefail
+
           git checkout -b "${BRANCH_NAME}"
-          git -c user.email=noreply@github.com -c user.name='Cherry Picker' cherry-pick -s "$MERGE_COMMIT"
-          git push origin "HEAD:refs/heads/$BRANCH_NAME"
-          PR_URL=$(gh pr create --head "$BRANCH_NAME" --base "$TARGET_BRANCH" --fill)
+
+          mapfile -t COMMITS < <(jq -r '.[]' <<< "${MERGE_COMMITS}")
+          if [ "${#COMMITS[@]}" -eq 0 ]; then
+            echo "No commits to cherry-pick" >&2
+            exit 1
+          fi
+
+          git fetch --no-tags origin "${COMMITS[@]}"
+
+          if [ "${MERGE_STRATEGY}" = "merge" ]; then
+            git cherry-pick -x -m 1 "${COMMITS[0]}"
+          else
+            git cherry-pick -x "${COMMITS[@]}"
+          fi
+
+          git push --force-with-lease="refs/heads/${BRANCH_NAME}:" origin "HEAD:${BRANCH_NAME}"
+
+          PR_TITLE=$(gh pr view "${PR_NUMBER}" --json title --jq '.title')
+          PR_URL=$(gh pr create \
+            --base "${TARGET_BRANCH}" \
+            --head "${BRANCH_NAME}" \
+            --title "[${TARGET_BRANCH}] ${PR_TITLE}" \
+            --body "Cherry-pick of #${PR_NUMBER} to \`${TARGET_BRANCH}\`.")
+
           echo "pr_url=${PR_URL}" >> "$GITHUB_OUTPUT"
 
       - name: Post success comment
         if: ${{ inputs.post_result == true && success() }}
-        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
         env:
-          PR_NUMBER: ${{ needs.branches.outputs.pr_number }}
+          PR_NUMBER: ${{ needs.validate.outputs.pr_number }}
           TARGET_BRANCH: ${{ matrix.branch }}
           PR_URL: ${{ steps.cherry_pick.outputs.pr_url }}
         with:
@@ -159,11 +376,11 @@ jobs:
               body: `PR cherry-picked to branch __${process.env.TARGET_BRANCH}__. Backport PR: ${process.env.PR_URL}`
             });
 
-      - name: Post failure comment
-        if: ${{ inputs.post_result && failure() && (steps.checkout.outcome == 'failure' || steps.cherry_pick.outcome == 'failure') }}
-        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8
+      - name: Post failure comment (if a workflow token was obtained)
+        if: ${{ inputs.post_result == true && failure() && steps.get_workflow_token.outcome == 'success' }}
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
         env:
-          PR_NUMBER: ${{ needs.branches.outputs.pr_number }}
+          PR_NUMBER: ${{ needs.validate.outputs.pr_number }}
           TARGET_BRANCH: ${{ matrix.branch }}
         with:
           github-token: ${{ steps.get_workflow_token.outputs.token }}

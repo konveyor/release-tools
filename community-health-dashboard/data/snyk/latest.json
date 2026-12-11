@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-12-10T02:19:52Z",
+  "timestamp": "2026-12-11T02:19:25Z",
   "repositories": [
     {
       "org": "konveyor",
@@ -38,11 +38,11 @@
       "org": "konveyor",
       "repo": "kai",
       "vulnerabilities": {
-        "critical": 57,
-        "high": 547,
-        "medium": 1485,
+        "critical": 107,
+        "high": 366,
+        "medium": 1385,
         "low": 6,
-        "total": 2095
+        "total": 1864
       }
     },
     {
@@ -50,10 +50,10 @@
       "repo": "kantra",
       "vulnerabilities": {
         "critical": 18,
-        "high": 55,
+        "high": 56,
         "medium": 133,
         "low": 16,
-        "total": 222
+        "total": 223
       }
     },
     {

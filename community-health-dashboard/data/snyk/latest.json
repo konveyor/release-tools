@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-12-14T02:20:14Z",
+  "timestamp": "2026-12-15T02:18:49Z",
   "repositories": [
     {
       "org": "konveyor",
@@ -94,10 +94,10 @@
       "repo": "tackle2-ui",
       "vulnerabilities": {
         "critical": 10,
-        "high": 19,
-        "medium": 33,
+        "high": 17,
+        "medium": 31,
         "low": 16,
-        "total": 78
+        "total": 74
       }
     }
   ]

@@ -248,7 +248,18 @@ jobs:
           script: |
             const number = Number(process.env.PR_NUMBER);
             if (!Number.isSafeInteger(number) || number < 1) return;
-            await github.rest.pulls.get({ ...context.repo, pull_number: number }); // validate PR exists
+            try {
+              await github.rest.pulls.get({ ...context.repo, pull_number: number });
+            } catch (error) {
+              if (error.status === 404) {
+                await core.summary
+                  .addHeading('Validation failure notification skipped', 2)
+                  .addRaw(`Pull request #${number} does not exist; unable to post comment.\n`)
+                  .write();
+                return;
+              }
+              throw error;
+            }
             const runUrl = `${process.env.GITHUB_SERVER_URL}/${process.env.GITHUB_REPOSITORY}/actions/runs/${process.env.GITHUB_RUN_ID}`;
             await github.rest.issues.createComment({
               ...context.repo,

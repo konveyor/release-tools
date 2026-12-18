@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-12-17T02:14:55Z",
+  "timestamp": "2026-12-18T02:13:35Z",
   "repositories": [
     {
       "org": "konveyor",
@@ -39,10 +39,10 @@
       "repo": "kai",
       "vulnerabilities": {
         "critical": 107,
-        "high": 420,
-        "medium": 1441,
+        "high": 423,
+        "medium": 1395,
         "low": 6,
-        "total": 1974
+        "total": 1931
       }
     },
     {

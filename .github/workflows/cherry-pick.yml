@@ -377,7 +377,7 @@ jobs:
 
           PR_URL=$(
             {
-              printf 'Cherry-pick of #%s to `%s`.\n' "${PR_NUMBER}" "${TARGET_BRANCH}"
+              printf "Cherry-pick of #%s to \`%s\`.\n" "${PR_NUMBER}" "${TARGET_BRANCH}"
               if [ -n "${PR_BODY}" ]; then
                 printf '\n---\n\n%s\n' "${PR_BODY}"
               fi

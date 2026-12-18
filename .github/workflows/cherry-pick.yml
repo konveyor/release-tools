@@ -370,12 +370,23 @@ jobs:
 
           git push --force-with-lease="refs/heads/${BRANCH_NAME}:" origin "HEAD:${BRANCH_NAME}"
 
-          PR_TITLE=$(gh pr view "${PR_NUMBER}" --json title --jq '.title')
-          PR_URL=$(gh pr create \
-            --base "${TARGET_BRANCH}" \
-            --head "${BRANCH_NAME}" \
-            --title "[${TARGET_BRANCH}] ${PR_TITLE:0:256}" \
-            --body "Cherry-pick of #${PR_NUMBER} to \`${TARGET_BRANCH}\`.")
+          PR_JSON=$(gh pr view "${PR_NUMBER}" --json title,body)
+          PR_TITLE=$(jq -r '.title' <<< "${PR_JSON}")
+          PR_BODY=$(jq -r '.body // ""' <<< "${PR_JSON}")
+          FULL_TITLE="[${TARGET_BRANCH}] ${PR_TITLE}"
+
+          PR_URL=$(
+            {
+              printf 'Cherry-pick of #%s to `%s`.\n' "${PR_NUMBER}" "${TARGET_BRANCH}"
+              if [ -n "${PR_BODY}" ]; then
+                printf '\n---\n\n%s\n' "${PR_BODY}"
+              fi
+            } | gh pr create \
+              --base "${TARGET_BRANCH}" \
+              --head "${BRANCH_NAME}" \
+              --title "${FULL_TITLE:0:256}" \
+              --body-file -
+          )
 
           echo "pr_url=${PR_URL}" >> "$GITHUB_OUTPUT"
 

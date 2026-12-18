@@ -1,5 +1,7 @@
 # Cherry-pick a PR merged to a repository's default branch to one or more target branches based
-# on the PR's labels. Requires contents and pull-requests write permissions.
+# on the PR's labels. The `konveyor_bot_id` and `konveyor_bot_key` define the App(bot) that will perform
+# the cherry-pick. The App requires contents, pull-requests, and workflows write permissions on the
+# repository calling this workflow.
 name: Cherry Pick
 
 on:
@@ -15,11 +17,17 @@ on:
         required: false
         type: boolean
         default: true
+      konveyor_bot_id:
+        description: "Konveyor bot GitHub App client ID (defaults to vars.KONVEYOR_BOT_ID)"
+        required: false
+        type: string
+        default: ""
     secrets:
       KONVEYOR_BOT_KEY:
-        description: "Konveyor bot GitHub App private key"
+        description: "Konveyor bot GitHub App private key (if not explicitly provided, caller needs to set `secrets: inherit`)"
         required: false
 env:
+  KONVEYOR_BOT_ID: ${{ inputs.konveyor_bot_id || vars.KONVEYOR_BOT_ID }}
   CHERRY_PICK_NAME: "Cherry Picker"
   CHERRY_PICK_EMAIL: "noreply@github.com"
 
@@ -235,7 +243,7 @@ jobs:
         id: token
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
-          client-id: ${{ vars.KONVEYOR_BOT_ID }}
+          client-id: ${{ env.KONVEYOR_BOT_ID }}
           private-key: ${{ secrets.KONVEYOR_BOT_KEY }}
           permission-pull-requests: write
 
@@ -283,10 +291,11 @@ jobs:
         id: get_workflow_token
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
-          client-id: ${{ vars.KONVEYOR_BOT_ID }}
+          client-id: ${{ env.KONVEYOR_BOT_ID }}
           private-key: ${{ secrets.KONVEYOR_BOT_KEY }}
           permission-contents: write
           permission-pull-requests: write
+          permission-workflows: write # this is needed to be able to cherry-pick a PR with a workflow file change
 
       - name: Configure Git
         run: |
@@ -365,7 +374,7 @@ jobs:
           PR_URL=$(gh pr create \
             --base "${TARGET_BRANCH}" \
             --head "${BRANCH_NAME}" \
-            --title "[${TARGET_BRANCH}] ${PR_TITLE}" \
+            --title "[${TARGET_BRANCH}] ${PR_TITLE:0:256}" \
             --body "Cherry-pick of #${PR_NUMBER} to \`${TARGET_BRANCH}\`.")
 
           echo "pr_url=${PR_URL}" >> "$GITHUB_OUTPUT"

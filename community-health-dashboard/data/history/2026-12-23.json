@@ -1,0 +1,477 @@
+{
+  "timestamp": "2026-12-23T03:09:39.190Z",
+  "date": "2026-12-23",
+  "repositories": [
+    {
+      "org": "konveyor",
+      "repo": "analyzer-lsp",
+      "contributors": 5,
+      "contributorsList": [
+        "ibolton336",
+        "dymurray",
+        "vignesh2027",
+        "jmle",
+        "midays"
+      ],
+      "newContributors": 3,
+      "newContributorsList": [
+        "ibolton336",
+        "dymurray",
+        "vignesh2027"
+      ],
+      "avgIssueResponseMs": 510705000,
+      "avgPRResponseMs": 0,
+      "prMergeRate": 100,
+      "openIssues": 29,
+      "openPRs": 7,
+      "coverage": null,
+      "snykVulnerabilities": {
+        "critical": 81,
+        "high": 399,
+        "medium": 805,
+        "low": 69,
+        "total": 1354
+      }
+    },
+    {
+      "org": "konveyor",
+      "repo": "enhancements",
+      "contributors": 1,
+      "contributorsList": [
+        "djzager"
+      ],
+      "newContributors": 0,
+      "newContributorsList": [],
+      "avgIssueResponseMs": 0,
+      "avgPRResponseMs": 0,
+      "prMergeRate": 0,
+      "openIssues": 41,
+      "openPRs": 16,
+      "coverage": null,
+      "snykVulnerabilities": {
+        "critical": 0,
+        "high": 0,
+        "medium": 0,
+        "low": 0,
+        "total": 0
+      }
+    },
+    {
+      "org": "konveyor",
+      "repo": "java-analyzer-bundle",
+      "contributors": 2,
+      "contributorsList": [
+        "ibolton336",
+        "dymurray"
+      ],
+      "newContributors": 1,
+      "newContributorsList": [
+        "ibolton336"
+      ],
+      "avgIssueResponseMs": 242553000,
+      "avgPRResponseMs": 382116000,
+      "prMergeRate": 75,
+      "openIssues": 11,
+      "openPRs": 8,
+      "coverage": null,
+      "snykVulnerabilities": {
+        "critical": 18,
+        "high": 60,
+        "medium": 66,
+        "low": 13,
+        "total": 157
+      }
+    },
+    {
+      "org": "konveyor",
+      "repo": "kai",
+      "contributors": 1,
+      "contributorsList": [
+        "fabianvf"
+      ],
+      "newContributors": 1,
+      "newContributorsList": [
+        "fabianvf"
+      ],
+      "avgIssueResponseMs": 0,
+      "avgPRResponseMs": 138409500,
+      "prMergeRate": 100,
+      "openIssues": 102,
+      "openPRs": 16,
+      "coverage": null,
+      "snykVulnerabilities": {
+        "critical": 3,
+        "high": 383,
+        "medium": 1355,
+        "low": 6,
+        "total": 1747
+      }
+    },
+    {
+      "org": "konveyor",
+      "repo": "kantra",
+      "contributors": 4,
+      "contributorsList": [
+        "dymurray",
+        "jmle",
+        "mguetta1",
+        "ibolton336"
+      ],
+      "newContributors": 2,
+      "newContributorsList": [
+        "dymurray",
+        "jmle"
+      ],
+      "avgIssueResponseMs": 0,
+      "avgPRResponseMs": 11761250,
+      "prMergeRate": 87.5,
+      "openIssues": 20,
+      "openPRs": 10,
+      "coverage": 56,
+      "snykVulnerabilities": {
+        "critical": 18,
+        "high": 65,
+        "medium": 139,
+        "low": 13,
+        "total": 235
+      }
+    },
+    {
+      "org": "konveyor",
+      "repo": "operator",
+      "contributors": 6,
+      "contributorsList": [
+        "fabianvf",
+        "jmontleon",
+        "konveyor-ci-bot[bot]",
+        "jortel",
+        "dymurray",
+        "jmle"
+      ],
+      "newContributors": 4,
+      "newContributorsList": [
+        "fabianvf",
+        "jmontleon",
+        "konveyor-ci-bot[bot]",
+        "jortel"
+      ],
+      "avgIssueResponseMs": 0,
+      "avgPRResponseMs": 84510500,
+      "prMergeRate": 100,
+      "openIssues": 15,
+      "openPRs": 14,
+      "coverage": null,
+      "snykVulnerabilities": {
+        "critical": 0,
+        "high": 0,
+        "medium": 0,
+        "low": 0,
+        "total": 0
+      }
+    },
+    {
+      "org": "konveyor",
+      "repo": "rulesets",
+      "contributors": 1,
+      "contributorsList": [
+        "jmle"
+      ],
+      "newContributors": 0,
+      "newContributorsList": [],
+      "avgIssueResponseMs": 0,
+      "avgPRResponseMs": 3730908000,
+      "prMergeRate": 100,
+      "openIssues": 73,
+      "openPRs": 11,
+      "coverage": null,
+      "snykVulnerabilities": {
+        "critical": 0,
+        "high": 0,
+        "medium": 0,
+        "low": 0,
+        "total": 0
+      }
+    },
+    {
+      "org": "konveyor",
+      "repo": "tackle2-hub",
+      "contributors": 5,
+      "contributorsList": [
+        "jortel",
+        "vignesh2027",
+        "dymurray",
+        "ibolton336",
+        "jmle"
+      ],
+      "newContributors": 3,
+      "newContributorsList": [
+        "jortel",
+        "vignesh2027",
+        "dymurray"
+      ],
+      "avgIssueResponseMs": 0,
+      "avgPRResponseMs": 6419000,
+      "prMergeRate": 90,
+      "openIssues": 13,
+      "openPRs": 6,
+      "coverage": null,
+      "snykVulnerabilities": {
+        "critical": 0,
+        "high": 0,
+        "medium": 0,
+        "low": 0,
+        "total": 0
+      }
+    },
+    {
+      "org": "konveyor",
+      "repo": "tackle2-ui",
+      "contributors": 9,
+      "contributorsList": [
+        "NachiketPatil26",
+        "ibolton336",
+        "Mrun25",
+        "sjd78",
+        "dependabot[bot]",
+        "mguetta1",
+        "sshveta",
+        "hhpatel14",
+        "fabianvf"
+      ],
+      "newContributors": 7,
+      "newContributorsList": [
+        "NachiketPatil26",
+        "ibolton336",
+        "Mrun25",
+        "sjd78",
+        "dependabot[bot]",
+        "mguetta1",
+        "sshveta"
+      ],
+      "avgIssueResponseMs": 0,
+      "avgPRResponseMs": 122567500,
+      "prMergeRate": 85.96491228070175,
+      "openIssues": 58,
+      "openPRs": 14,
+      "coverage": 39,
+      "snykVulnerabilities": {
+        "critical": 10,
+        "high": 23,
+        "medium": 32,
+        "low": 16,
+        "total": 81
+      }
+    }
+  ],
+  "metrics": {
+    "totalContributors": 17,
+    "newContributors": 14,
+    "avgResponseTime": 508078196.4285714,
+    "avgIssueResponse": 376629000,
+    "avgPRResponse": 639527392.8571428,
+    "prMergeRate": 82.05165692007797,
+    "openIssues": 362,
+    "openPRs": 102,
+    "repositories": 9
+  },
+  "prMetrics": {
+    "avgReviewTime": 639527392.8571428,
+    "avgMergeTime": 6395273928.571428,
+    "avgRevisions": 3
+  },
+  "issueMetrics": {
+    "closureRate": 88,
+    "avgTimeToClose": 7532580000,
+    "avgTimeToFirstResponse": 376629000,
+    "responseCoverage": 97,
+    "communityResponseRate": 38
+  },
+  "maintainerMetrics": {
+    "activeMaintainers": 9,
+    "responseConcentration": 64
+  },
+  "activityHeatmap": [
+    [
+      3,
+      4,
+      1,
+      7,
+      11,
+      11,
+      15,
+      17,
+      2,
+      8,
+      11,
+      11,
+      16,
+      4,
+      4,
+      12,
+      14,
+      8,
+      9,
+      10,
+      3,
+      14,
+      3,
+      11
+    ],
+    [
+      19,
+      15,
+      0,
+      4,
+      2,
+      18,
+      0,
+      6,
+      13,
+      0,
+      16,
+      10,
+      7,
+      5,
+      9,
+      8,
+      0,
+      1,
+      7,
+      13,
+      9,
+      0,
+      10,
+      6
+    ],
+    [
+      8,
+      2,
+      19,
+      16,
+      18,
+      19,
+      3,
+      1,
+      0,
+      4,
+      8,
+      11,
+      15,
+      17,
+      3,
+      3,
+      2,
+      16,
+      14,
+      9,
+      12,
+      11,
+      17,
+      17
+    ],
+    [
+      15,
+      7,
+      14,
+      18,
+      15,
+      17,
+      11,
+      9,
+      4,
+      14,
+      7,
+      6,
+      1,
+      19,
+      16,
+      8,
+      13,
+      16,
+      13,
+      6,
+      0,
+      13,
+      18,
+      16
+    ],
+    [
+      16,
+      10,
+      17,
+      10,
+      15,
+      11,
+      10,
+      4,
+      16,
+      18,
+      5,
+      18,
+      1,
+      8,
+      19,
+      16,
+      8,
+      4,
+      2,
+      13,
+      17,
+      8,
+      15,
+      6
+    ],
+    [
+      8,
+      7,
+      3,
+      11,
+      11,
+      10,
+      12,
+      9,
+      2,
+      17,
+      17,
+      1,
+      18,
+      5,
+      9,
+      15,
+      1,
+      1,
+      14,
+      13,
+      2,
+      18,
+      3,
+      6
+    ],
+    [
+      4,
+      4,
+      13,
+      7,
+      1,
+      11,
+      17,
+      5,
+      5,
+      10,
+      11,
+      16,
+      17,
+      0,
+      5,
+      10,
+      9,
+      12,
+      16,
+      6,
+      2,
+      6,
+      18,
+      5
+    ]
+  ]
+}
